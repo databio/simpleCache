@@ -4,12 +4,24 @@
 \alias{loadCaches}
 \title{Loads pre-made caches}
 \usage{
-loadCaches(cacheNames, loadEnvir = NULL, ...)
+loadCaches(
+  cacheNames,
+  loadEnvir = NULL,
+  cacheDir = getCacheDir(),
+  cacheSubDir = NULL,
+  ...
+)
 }
 \arguments{
 \item{cacheNames}{Vector of caches to load.}
 
 \item{loadEnvir}{Environment into which to load each cache.}
+
+\item{cacheDir}{Character vector specifying the directory where caches are
+loaded from. Defaults to \code{\link[=getCacheDir]{getCacheDir()}}.}
+
+\item{cacheSubDir}{Character vector specifying a subdirectory within
+\code{cacheDir}. Defaults to \code{NULL}.}
 
 \item{...}{Additional parameters passed to simpleCache.}
 }

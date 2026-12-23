@@ -185,6 +185,85 @@ test_that("caches can be loaded", {
   deleteCaches("loadSample", force=TRUE)
   
 })
+
+test_that("loadCaches errors clearly when cache file is missing", {
+  td = tempfile("load_missing_")
+  dir.create(td)
+  oldCacheDir = getOption("RCACHE.DIR")
+  oldBuildDir = getOption("RBUILD.DIR")
+  on.exit({
+    options(RCACHE.DIR = oldCacheDir, RBUILD.DIR = oldBuildDir)
+    unlink(td, recursive = TRUE)
+  })
+
+  setCacheDir(td)
+  options(RBUILD.DIR = NULL)
+  expect_error(
+    loadCaches("missingCache"),
+    "Cannot load missing cache file\\(s\\): .*missingCache\\.RData"
+  )
+
+  # Still reports missing cache file rather than building when RBUILD.DIR is set
+  buildTd = tempfile("build_")
+  dir.create(buildTd)
+  on.exit(unlink(buildTd, recursive = TRUE), add = TRUE)
+  writeLines("missingCache = 42", file.path(buildTd, "missingCache.R"))
+  setCacheBuildDir(buildTd)
+  expect_error(
+    loadCaches("missingCache"),
+    "Cannot load missing cache file\\(s\\): .*missingCache\\.RData"
+  )
+  expect_false(file.exists(file.path(td, "missingCache.RData")))
+})
+
+test_that("loadCaches validates all cache files before loading and respects subdirs and backends", {
+  td = tempfile("load_opts_")
+  dir.create(td)
+  oldCacheDir = getOption("RCACHE.DIR")
+  oldBackend = getOption("RCACHE.BACKEND")
+  on.exit({
+    options(RCACHE.DIR = oldCacheDir, RCACHE.BACKEND = oldBackend)
+    unlink(td, recursive = TRUE)
+  })
+
+  setCacheDir(td)
+  targetEnv = new.env(parent = emptyenv())
+  simpleCache("existingCache", { 123 }, cacheDir = td, cacheSubDir = "sub", noload = TRUE)
+
+  # Mixed existing and missing stops before loading existingCache
+  expect_error(
+    loadCaches(c("existingCache", "missingOther"), loadEnvir = targetEnv, cacheSubDir = "sub"),
+    "missingOther\\.RData"
+  )
+  expect_false(exists("existingCache", envir = targetEnv, inherits = FALSE))
+
+  # Loading existing cache from cacheSubDir works
+  loadCaches("existingCache", loadEnvir = targetEnv, cacheSubDir = "sub")
+  expect_equal(targetEnv$existingCache, 123)
+
+  # Nonexistent cacheDir is not created on missing loadCaches failure
+  nonexistentDir = file.path(td, "does_not_exist")
+  expect_error(
+    loadCaches("missingCache", cacheDir = nonexistentDir),
+    "Cannot load missing cache file\\(s\\): .*missingCache\\.RData"
+  )
+  expect_false(dir.exists(nonexistentDir))
+
+  # Custom backend extension is respected in path check
+  options(RCACHE.BACKEND = list(
+    save = function(obj, file) saveRDS(obj, file),
+    load = function(file) readRDS(file),
+    ext = ".rds"
+  ))
+  expect_error(
+    loadCaches("existingCache", cacheSubDir = "sub"),
+    "existingCache\\.rds"
+  )
+
+  # Edge cases for cacheNames
+  expect_null(loadCaches(character(0)))
+  expect_error(loadCaches(123), "character vector")
+})
 context("misc")
 
 test_that("listCaches returns name of given cache", {

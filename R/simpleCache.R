@@ -111,20 +111,13 @@ simpleCache = function(cacheName, instruction=NULL, buildEnvir=NULL,
 	} else { parse = FALSE }
 	
 	# Handle directory paths.
-	if (!is.null(cacheSubDir)) { cacheDir = file.path(cacheDir, cacheSubDir) }
-	if (is.null(cacheDir)) {
-		message(strwrap("No cacheDir specified. You should set global option
-		RCACHE.DIR with setCacheDir(), or specify a cacheDir parameter directly
-		to simpleCache(). With no other option, simpleCache will use tempdir():
-		", initial="", prefix=" "), tempdir())
-		cacheDir = tempdir()
-	}
-	
+	cacheDir = .resolveCacheDir(cacheDir=cacheDir, cacheSubDir=cacheSubDir,
+		warnDefault=TRUE)
 	if (!file.exists(cacheDir)) {
 		dir.create(cacheDir, recursive=TRUE)
 	}
-	cacheFile = file.path(cacheDir, paste0(cacheName, backend$ext))
-	lockFile = file.path(cacheDir, paste0(cacheName, ".lock"))
+	cacheFile = .cacheFilePath(cacheName, cacheDir=cacheDir, ext=backend$ext)
+	lockFile = .cacheFilePath(cacheName, cacheDir=cacheDir, ext=".lock")
 	if (ignoreLock) {
 		# remove the lock file when this function call is complete.
 		on.exit(file.remove(lockFile))

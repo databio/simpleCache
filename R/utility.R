@@ -38,6 +38,46 @@
 	backend
 }
 
+#' Resolve the cache directory path, optionally including a subdirectory.
+#'
+#' @param cacheDir Base directory for caches. Defaults to \code{getCacheDir()}.
+#' @param cacheSubDir Optional subdirectory within \code{cacheDir}.
+#' @param warnDefault Logical indicating whether to emit a message when
+#'   \code{cacheDir} is \code{NULL} and falls back to \code{tempdir()}.
+#' @return Character path to the resolved cache directory.
+.resolveCacheDir = function(cacheDir=getCacheDir(), cacheSubDir=NULL,
+	warnDefault=FALSE) {
+	if (is.null(cacheDir)) {
+		if (warnDefault) {
+			message(strwrap("No cacheDir specified. You should set global option
+			RCACHE.DIR with setCacheDir(), or specify a cacheDir parameter directly
+			to simpleCache(). With no other option, simpleCache will use tempdir():
+			", initial="", prefix=" "), tempdir())
+		}
+		cacheDir = tempdir()
+	}
+	if (!is.null(cacheSubDir)) {
+		cacheDir = file.path(cacheDir, cacheSubDir)
+	}
+	cacheDir
+}
+
+#' Build the full file path for a cache file.
+#'
+#' @param cacheName Character name of the cache.
+#' @param cacheDir Base directory for caches. Defaults to \code{getCacheDir()}.
+#' @param cacheSubDir Optional subdirectory within \code{cacheDir}.
+#' @param ext File extension including leading dot. Defaults to the active
+#'   backend's extension.
+#' @param warnDefault Logical passed to \code{.resolveCacheDir}.
+#' @return Character path to the cache file.
+.cacheFilePath = function(cacheName, cacheDir=getCacheDir(), cacheSubDir=NULL,
+	ext=.getBackend()$ext, warnDefault=FALSE) {
+	cacheDir = .resolveCacheDir(cacheDir=cacheDir, cacheSubDir=cacheSubDir,
+		warnDefault=warnDefault)
+	file.path(cacheDir, paste0(cacheName, ext))
+}
+
 #' Determine if a cache file is sufficiently old to warrant refresh.
 #' 
 #' \code{.tooOld} accepts a maximum cache age and checks for an option with 
